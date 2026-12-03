@@ -1,0 +1,8 @@
+.godot/
+.import/
+.export/
+build/
+build-logs/
+*.tmp
+*.log
+.DS_Store

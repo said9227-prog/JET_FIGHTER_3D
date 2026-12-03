@@ -1,0 +1,77 @@
+name: Android APK Build
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Download Godot 4.4.1
+        run: |
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          curl -L --fail -o "$HOME/godot/godot.zip" \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -o "$HOME/godot/godot.zip" -d "$HOME/godot"
+          mv "$HOME/godot/Godot_v4.4.1-stable_linux.x86_64" "$HOME/godot/godot"
+          chmod +x "$HOME/godot/godot"
+
+      - name: Install Godot export templates
+        run: |
+          curl -L --fail -o "$HOME/godot/templates.tpz" \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          unzip -o "$HOME/godot/templates.tpz" -d "$HOME/godot/templates"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          cp -a "$HOME/godot/templates/templates/." "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+
+      - name: Configure Android environment
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+
+      - name: Validate project and import assets
+        run: |
+          mkdir -p build build-logs
+          "$HOME/godot/godot" --headless --path . --editor --quit \
+            2>&1 | tee build-logs/godot-import.log
+
+      - name: Export Android APK
+        run: |
+          "$HOME/godot/godot" --headless --path . \
+            --export-debug "Android" build/JetFighter3D.apk \
+            2>&1 | tee build-logs/android-export.log
+          test -s build/JetFighter3D.apk
+
+      - name: Upload APK and logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: JetFighter3D-Android
+          path: |
+            build/JetFighter3D.apk
+            build-logs/
+          if-no-files-found: error

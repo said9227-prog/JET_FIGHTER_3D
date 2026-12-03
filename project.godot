@@ -1,0 +1,28 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+config/name="JET FIGHTER 3D"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+config/description="Mobile 3D jet fighter flight and combat prototype by AL-AWNI LAB"
+config/version="0.1.0"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/handheld/orientation=1
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.43, 0.68, 0.88, 1)
+
+[physics]
+3d/default_gravity=9.8
+
+[application/run]
