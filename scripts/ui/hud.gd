@@ -98,9 +98,9 @@ func _build_ui() -> void:
     _button(root, "CAMERA", Vector2(-250, -92), Vector2(105, 58), func():
         if is_instance_valid(aircraft):
             if aircraft.has_method("cycle_camera_mode"):
-            aircraft.call("cycle_camera_mode")
-        elif aircraft.has_method("toggle_camera"):
-            aircraft.call("toggle_camera")
+                aircraft.call("cycle_camera_mode")
+            elif aircraft.has_method("toggle_camera"):
+                aircraft.call("toggle_camera")
     )
     camera_label = _label(root, "CAM FOLLOW", Vector2(-250, -122), 14)
     camera_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
