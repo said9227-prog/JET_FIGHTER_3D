@@ -1,6 +1,7 @@
 ; Engine configuration file.
 config_version=5
 [application]
+config/icon="res://icon.svg"
 config/name="gamedot"
 run/main_scene="res://Main.tscn"
 [display]
