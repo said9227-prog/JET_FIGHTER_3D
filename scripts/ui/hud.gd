@@ -117,5 +117,6 @@ func _on_root_input(event: InputEvent) -> void:
             joystick_touch = -1
             joystick_value = Vector2.ZERO
     elif event is InputEventScreenDrag and event.index == joystick_touch:
-        var delta := (event.position - joystick_origin) / 75.0
-        joystick_value = Vector2(clampf(delta.x, -1.0, 1.0), clampf(delta.y, -1.0, 1.0))
+        var drag := event as InputEventScreenDrag
+        var drag_delta: Vector2 = (drag.position - joystick_origin) / 75.0
+        joystick_value = Vector2(clampf(drag_delta.x, -1.0, 1.0), clampf(drag_delta.y, -1.0, 1.0))
