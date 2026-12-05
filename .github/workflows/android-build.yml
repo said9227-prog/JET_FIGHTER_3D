@@ -79,31 +79,7 @@ jobs:
       - name: Decode unsupported GLB extensions for Godot
         run: |
           npm install --no-save @gltf-transform/core@4.2.1 @gltf-transform/extensions@4.2.1 @gltf-transform/functions@4.2.1 meshoptimizer@0.22.0
-          cat > "$RUNNER_TEMP/convert-model.mjs" <<'EOF'
-          import { NodeIO } from '@gltf-transform/core';
-          import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-          import { dequantize } from '@gltf-transform/functions';
-          import { MeshoptDecoder } from 'meshoptimizer';
-          import { stat } from 'node:fs/promises';
-
-          const input = process.env.RUNNER_TEMP + '/quad-rotor-recon-drone-source.glb';
-          const output = 'assets/quad-rotor-recon-drone.glb';
-          await MeshoptDecoder.ready;
-          const io = new NodeIO()
-            .registerExtensions(ALL_EXTENSIONS)
-            .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-          const document = await io.read(input);
-          await document.transform(dequantize());
-          for (const extension of document.getRoot().listExtensionsUsed()) {
-            if (extension.extensionName === 'EXT_meshopt_compression') extension.dispose();
-          }
-          await io.write(output, document);
-          const info = await stat(output);
-          if (info.size < 100000) throw new Error('Converted GLB is unexpectedly small.');
-          console.log('Converted GLB bytes:', info.size);
-          console.log('Remaining required extensions:', document.getRoot().listExtensionsRequired().map(e => e.extensionName));
-          EOF
-          node "$RUNNER_TEMP/convert-model.mjs"
+          node .github/scripts/convert-drone-model.mjs
           file assets/quad-rotor-recon-drone.glb | tee build-logs/model-converted.txt
 
       - name: Configure Android SDK paths
