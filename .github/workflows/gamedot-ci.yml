@@ -1,27 +1,26 @@
-name: gamedot C# validation
+name: Godot GDScript validation
 
 on:
   push:
+    branches: [main]
     paths:
-      - "gamedot/**"
-      - ".github/workflows/gamedot-ci.yml"
-  pull_request:
-    paths:
-      - "gamedot/**"
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
       - ".github/workflows/gamedot-ci.yml"
   workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  validate:
+    runs-on: ubuntu-22.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup .NET 9
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "9.0.x"
-      - name: Restore
-        run: dotnet restore gamedot/gamedot.csproj
-      - name: Build C# project
-        run: dotnet build gamedot/gamedot.csproj --configuration Release --no-restore
+      - uses: actions/checkout@v4
+      - name: Download Godot 4.5.1 Standard
+        run: |
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.5.1-stable_linux.x86_64
+      - name: Headless project parse
+        run: |
+          godot-bin/Godot_v4.5.1-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee validation.log
+          ! grep -E 'SCRIPT ERROR:|Parse Error:' validation.log
