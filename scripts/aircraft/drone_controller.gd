@@ -54,7 +54,7 @@ func _physics_process(delta: float) -> void:
     if engine_on:
         var forward := -global_transform.basis.z
         var right := global_transform.basis.x
-        var desired := (forward * -joystick.y + right * joystick.x) * move_speed * throttle
+        var desired := (forward * joystick.y + right * joystick.x) * move_speed * throttle
         desired.y = vertical_input * vertical_speed
         velocity = velocity.lerp(desired, clampf(acceleration * delta, 0.0, 1.0))
         move_and_slide()
