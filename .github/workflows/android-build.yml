@@ -72,9 +72,9 @@ jobs:
       - name: Download authentic CC0 drone GLB
         run: |
           mkdir -p assets build-logs
-          curl -fL --retry 4 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o assets/quad-rotor-recon-drone-source.glb
-          test "$(stat -c%s assets/quad-rotor-recon-drone-source.glb)" -gt 100000
-          file assets/quad-rotor-recon-drone-source.glb | tee build-logs/model-source.txt
+          curl -fL --retry 4 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o "$RUNNER_TEMP/quad-rotor-recon-drone-source.glb"
+          test "$(stat -c%s "$RUNNER_TEMP/quad-rotor-recon-drone-source.glb")" -gt 100000
+          file "$RUNNER_TEMP/quad-rotor-recon-drone-source.glb" | tee build-logs/model-source.txt
 
       - name: Decode unsupported GLB extensions for Godot
         run: |
@@ -86,7 +86,7 @@ jobs:
           import { MeshoptDecoder } from 'meshoptimizer';
           import { stat } from 'node:fs/promises';
 
-          const input = 'assets/quad-rotor-recon-drone-source.glb';
+          const input = process.env.RUNNER_TEMP + '/quad-rotor-recon-drone-source.glb';
           const output = 'assets/quad-rotor-recon-drone.glb';
           await MeshoptDecoder.ready;
           const io = new NodeIO()
