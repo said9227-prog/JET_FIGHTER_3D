@@ -18,22 +18,31 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Setup Node.js for GLB compatibility conversion
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
+
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
       - name: Download Godot 4.5.1 Standard
         run: |
           mkdir -p "$RUNNER_TEMP/godot"
@@ -43,21 +52,60 @@ jobs:
           test -n "$GODOT_BIN"
           chmod +x "$GODOT_BIN"
           echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
-      - name: Install standard export templates
+
+      - name: Install and verify Android export templates
         run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.5.1.stable"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.5.1.stable"
+          mkdir -p "$TEMPLATE_DIR" "$RUNNER_TEMP/templates"
           curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
-          mkdir -p "$RUNNER_TEMP/templates"
           unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/templates"
-          TEMPLATE_DIR="$(find "$RUNNER_TEMP/templates" -type d -name templates | head -n 1)"
-          test -n "$TEMPLATE_DIR"
-          cp -a "$TEMPLATE_DIR/." "$HOME/.local/share/godot/export_templates/4.5.1.stable/"
-      - name: Download authentic CC0 drone GLB LOD1
+          DEBUG_TEMPLATE="$(find "$RUNNER_TEMP/templates" -type f -name android_debug.apk | head -n 1)"
+          RELEASE_TEMPLATE="$(find "$RUNNER_TEMP/templates" -type f -name android_release.apk | head -n 1)"
+          test -n "$DEBUG_TEMPLATE"
+          test -n "$RELEASE_TEMPLATE"
+          install -m 0644 "$DEBUG_TEMPLATE" "$TEMPLATE_DIR/android_debug.apk"
+          install -m 0644 "$RELEASE_TEMPLATE" "$TEMPLATE_DIR/android_release.apk"
+          test -s "$TEMPLATE_DIR/android_debug.apk"
+          test -s "$TEMPLATE_DIR/android_release.apk"
+          ls -lh "$TEMPLATE_DIR"/android_*.apk
+
+      - name: Download authentic CC0 drone GLB
         run: |
-          mkdir -p assets
-          curl -fL --retry 4 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o assets/quad-rotor-recon-drone.glb
-          test "$(stat -c%s assets/quad-rotor-recon-drone.glb)" -gt 100000
-          file assets/quad-rotor-recon-drone.glb | tee build-model-check.txt
+          mkdir -p assets build-logs
+          curl -fL --retry 4 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o assets/quad-rotor-recon-drone-source.glb
+          test "$(stat -c%s assets/quad-rotor-recon-drone-source.glb)" -gt 100000
+          file assets/quad-rotor-recon-drone-source.glb | tee build-logs/model-source.txt
+
+      - name: Decode unsupported GLB extensions for Godot
+        run: |
+          npm install --no-save @gltf-transform/core@4.2.1 @gltf-transform/extensions@4.2.1 @gltf-transform/functions@4.2.1 meshoptimizer@0.22.0
+          cat > "$RUNNER_TEMP/convert-model.mjs" <<'EOF'
+          import { NodeIO } from '@gltf-transform/core';
+          import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+          import { dequantize } from '@gltf-transform/functions';
+          import { MeshoptDecoder } from 'meshoptimizer';
+          import { stat } from 'node:fs/promises';
+
+          const input = 'assets/quad-rotor-recon-drone-source.glb';
+          const output = 'assets/quad-rotor-recon-drone.glb';
+          await MeshoptDecoder.ready;
+          const io = new NodeIO()
+            .registerExtensions(ALL_EXTENSIONS)
+            .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+          const document = await io.read(input);
+          await document.transform(dequantize());
+          for (const extension of document.getRoot().listExtensionsUsed()) {
+            if (extension.extensionName === 'EXT_meshopt_compression') extension.dispose();
+          }
+          await io.write(output, document);
+          const info = await stat(output);
+          if (info.size < 100000) throw new Error('Converted GLB is unexpectedly small.');
+          console.log('Converted GLB bytes:', info.size);
+          console.log('Remaining required extensions:', document.getRoot().listExtensionsRequired().map(e => e.extensionName));
+          EOF
+          node "$RUNNER_TEMP/convert-model.mjs"
+          file assets/quad-rotor-recon-drone.glb | tee build-logs/model-converted.txt
+
       - name: Configure Android SDK paths
         run: |
           mkdir -p "$HOME/.config/godot"
@@ -67,11 +115,18 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/android_sdk_path = "$ANDROID_HOME"
           EOF
+
       - name: Import and validate project
         run: |
           mkdir -p build-logs build
+          set -o pipefail
           "$GODOT_BIN" --headless --editor --path . --quit 2>&1 | tee build-logs/import.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:' build-logs/import.log; then exit 1; fi
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: glTF:|ERROR: Error importing' build-logs/import.log; then
+            echo "Godot import reported a fatal project or model error."
+            exit 1
+          fi
+          test -s .godot/imported/quad-rotor-recon-drone.glb-*.scn || find .godot/imported -type f | grep -q 'quad-rotor-recon-drone'
+
       - name: Export Android APK
         run: |
           set -o pipefail
@@ -79,6 +134,9 @@ jobs:
           test -s build/JetFighter3D.apk
           file build/JetFighter3D.apk
           ls -lh build/JetFighter3D.apk | tee build-logs/apk-size.txt
+          unzip -l build/JetFighter3D.apk | grep -E 'quad-rotor-recon-drone|assets/.godot' | head -n 30 | tee build-logs/apk-content-check.txt
+          unzip -l build/JetFighter3D.apk | grep -q 'quad-rotor-recon-drone'
+
       - name: Upload APK and diagnostics
         uses: actions/upload-artifact@v4
         with:
@@ -86,6 +144,6 @@ jobs:
           path: |
             build/JetFighter3D.apk
             build-logs/
-            build-model-check.txt
+            assets/quad-rotor-recon-drone.glb
           if-no-files-found: error
           retention-days: 14
