@@ -1,51 +1,21 @@
 # JET FIGHTER 3D — AL-AWNI LAB
 
-A Godot 4 / GDScript Android jet-fighter prototype.
+Godot 4.5.1 Standard / GDScript / Compatibility renderer / Android.
 
-## Current prototype features
-- 3D flight prototype with throttle, pitch, roll and yaw.
-- Engine toggle, landing gear, flaps and air brake controls.
-- Runway, airbase buildings, sky and clouds.
-- Chase and cockpit camera toggle.
-- Basic cannon and missile firing against a moving enemy aircraft.
-- HUD for speed, altitude, throttle, fuel, ammunition and target status.
-- Android export preset and GitHub Actions workflow.
+## Asset-backed rebuild
+- Military Surveillance Drone GLB (CC0 1.0).
+- Modern Fighter Jet GLB (CC0 1.0).
+- Airport Control Tower and Airport Terminal GLBs (CC0 1.0).
+- Poly Haven Kloppenheim clear-sky 2K HDRI (CC0).
+- A generated low-poly heightfield and runway layout; no primitive aircraft or buildings are used as the player/airport models.
 
-## Important prototype limitations
-This is a first playable prototype, not a finished commercial flight simulator.
-Aircraft and environment visuals are primitive placeholder meshes. Flight dynamics are
-gameplay-oriented approximations, not a certified aerodynamic simulation. The current
-landing detection is simplified and needs in-engine testing and refinement. Audio,
-high-quality licensed aircraft models, full radar, advanced enemy combat AI, and
-multi-mission progression are not yet implemented.
+Third-party download URLs and license register: `assets/ASSET_SOURCES.md`.
 
-## Open in Godot
-Use Godot 4.4.1 stable. Open `project.godot`, then press Play.
+## Build
+All Android exports run on GitHub Actions. No Android SDK, JDK, or Android Studio is required on the phone. The workflow downloads the assets, verifies GLB headers and minimum sizes, imports with Godot headless, runs a smoke test and exports the APK.
 
-## Keyboard controls
-- I: engine on/off
-- Shift / Ctrl: throttle up/down
-- W / S: pitch
-- A / D: roll
-- Q / E: yaw
-- Space: cannon
-- M: missile
-- G: landing gear
-- F: flaps
-- B: air brake
-- C: camera
+## Controls
+Touch joystick, vertical controls, throttle, bomb and camera-mode switch. Keyboard controls are also supported by the flight controller.
 
-On-screen controls are provided for touch devices.
-
-## Android build
-The workflow is at `.github/workflows/android-build.yml`.
-Push the project to a GitHub repository and run **Android APK Build**.
-The workflow downloads Godot and export templates, installs Android SDK components,
-then exports `build/JetFighter3D.apk` as an artifact.
-
-The Android export may require further configuration depending on the exact Godot
-export-template and SDK compatibility. Treat the first CI run as a validation step.
-
-## License
-Godot Engine is MIT-licensed. This project's original source code is provided under
-the MIT License. Third-party assets are not included.
+## Important
+The GLB models are static meshes from their providers; their moving propellers/control surfaces are not rigged in the supplied files. Flight is a gameplay simulation. A successful headless smoke test verifies import/startup only; real Android touch, visuals, frame rate and flight feel still require device testing.
