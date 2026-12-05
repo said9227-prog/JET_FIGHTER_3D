@@ -266,3 +266,24 @@ func _build_aircraft_visual() -> void:
     collision.rotation_degrees.x = 90
     add_child(collision)
 
+
+func _build_cameras() -> void:
+    camera_pivot = Node3D.new()
+    add_child(camera_pivot)
+    chase_camera = Camera3D.new()
+    chase_camera.position = Vector3(0, 3.0, 22.0)
+    chase_camera.current = true
+    chase_camera.fov = 75.0
+    camera_pivot.add_child(chase_camera)
+    cockpit_camera = Camera3D.new()
+    cockpit_camera.position = Vector3(0, 1.2, -3.0)
+    cockpit_camera.rotation_degrees.y = 180.0
+    cockpit_camera.fov = 88.0
+    add_child(cockpit_camera)
+
+func _update_camera(delta: float) -> void:
+    if not is_instance_valid(camera_pivot):
+        return
+    var target_position := global_position + global_transform.basis * Vector3(0, 3.0, 22.0)
+    camera_pivot.global_position = camera_pivot.global_position.lerp(target_position, clampf(delta * 4.0, 0.0, 1.0))
+    camera_pivot.global_basis = camera_pivot.global_basis.slerp(global_basis, clampf(delta * 3.0, 0.0, 1.0))
