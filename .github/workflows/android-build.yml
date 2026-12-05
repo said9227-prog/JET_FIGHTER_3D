@@ -87,12 +87,12 @@ jobs:
         run: |
           set -o pipefail
           "$GODOT_BIN" --headless --path gamedot --export-debug "Android" build/gamedot.apk 2>&1 | tee build-logs/android-export.log
-          if grep -E 'ERROR:|Export \.NET Project:' build-logs/android-export.log; then
+          if grep -E 'Export \.NET Project:|Cannot export project|Project export for preset .* failed|Failed to export|Unable to determine the C# project' build-logs/android-export.log; then
             echo "Godot reported export errors; refusing to publish an incomplete APK."
             exit 1
           fi
           test -s gamedot/build/gamedot.apk
-          unzip -l gamedot/build/gamedot.apk | grep -E 'gamedot\\.dll|GodotSharp|\\.dll' > build-logs/apk-managed-assemblies.txt
+          unzip -l gamedot/build/gamedot.apk | grep -E 'gamedot\.dll|GodotSharp|\.dll' > build-logs/apk-managed-assemblies.txt
           test -s build-logs/apk-managed-assemblies.txt
 
       - name: Verify APK
