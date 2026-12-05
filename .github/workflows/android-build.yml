@@ -29,7 +29,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Node.js for GLB compatibility conversion
+      - name: Setup Node.js for GLB conversion
         uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -106,7 +106,7 @@ jobs:
             echo "Godot import reported a fatal project or model error."
             exit 1
           fi
-          test -s .godot/imported/quad-rotor-recon-drone.glb-*.scn || find .godot/imported -type f | grep -q 'quad-rotor-recon-drone'
+          find .godot/imported -type f | grep -q 'quad-rotor-recon-drone'
 
       - name: Export Android APK
         run: |
@@ -115,19 +115,7 @@ jobs:
           test -s build/JetFighter3D.apk
           file build/JetFighter3D.apk
           ls -lh build/JetFighter3D.apk | tee build-logs/apk-size.txt
-          PCK_ENTRY="$(unzip -Z1 build/JetFighter3D.apk | grep -E '\\.pck
-
-      - name: Upload APK and diagnostics
-        uses: actions/upload-artifact@v4
-        with:
-          name: DRONE-GAME-GDSCRIPT-APK
-          path: |
-            build/JetFighter3D.apk
-            build-logs/
-            assets/quad-rotor-recon-drone.glb
-          if-no-files-found: error
-          retention-days: 14
- | head -n 1)"
+          PCK_ENTRY="$(unzip -Z1 build/JetFighter3D.apk | grep -E '\.pck$' | head -n 1)"
           test -n "$PCK_ENTRY"
           unzip -p build/JetFighter3D.apk "$PCK_ENTRY" > build/project-payload.pck
           strings build/project-payload.pck | grep -q 'quad-rotor-recon-drone'
