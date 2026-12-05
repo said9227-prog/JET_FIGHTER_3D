@@ -85,7 +85,7 @@ jobs:
       - name: Export Android APK
         run: |
           set -o pipefail
-          "$GODOT_BIN" --headless --path gamedot --export-debug "Android" gamedot/build/gamedot.apk 2>&1 | tee build-logs/android-export.log
+          "$GODOT_BIN" --headless --path gamedot --export-debug "Android" build/gamedot.apk 2>&1 | tee build-logs/android-export.log
           test -s gamedot/build/gamedot.apk
 
       - name: Verify APK
