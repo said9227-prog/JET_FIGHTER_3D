@@ -74,8 +74,9 @@ jobs:
       - name: Restore and compile C# game
         working-directory: gamedot
         run: |
-          dotnet restore gamedot.csproj
-          dotnet build gamedot.csproj --configuration Release --no-restore
+          test -f gamedot.sln
+          dotnet restore gamedot.sln
+          dotnet build gamedot.sln --configuration Release --no-restore
 
       - name: Import Godot project
         run: |
@@ -86,7 +87,13 @@ jobs:
         run: |
           set -o pipefail
           "$GODOT_BIN" --headless --path gamedot --export-debug "Android" build/gamedot.apk 2>&1 | tee build-logs/android-export.log
+          if grep -E 'ERROR:|Export \.NET Project:' build-logs/android-export.log; then
+            echo "Godot reported export errors; refusing to publish an incomplete APK."
+            exit 1
+          fi
           test -s gamedot/build/gamedot.apk
+          unzip -l gamedot/build/gamedot.apk | grep -E 'gamedot\\.dll|GodotSharp|\\.dll' > build-logs/apk-managed-assemblies.txt
+          test -s build-logs/apk-managed-assemblies.txt
 
       - name: Verify APK
         run: |
