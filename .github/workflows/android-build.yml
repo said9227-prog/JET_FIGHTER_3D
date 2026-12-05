@@ -108,6 +108,15 @@ jobs:
           fi
           find .godot/imported -type f | grep -q 'quad-rotor-recon-drone'
 
+      - name: Headless gameplay smoke test
+        run: |
+          set -o pipefail
+          "$GODOT_BIN" --headless --path . --quit-after 5 2>&1 | tee build-logs/runtime.log
+          if grep -E 'SCRIPT ERROR:|ERROR:' build-logs/runtime.log; then
+            echo "Runtime smoke test reported a game error."
+            exit 1
+          fi
+
       - name: Export Android APK
         run: |
           set -o pipefail
