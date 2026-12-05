@@ -15,6 +15,7 @@ var throttle_slider: VSlider
 var vertical_value := 0.0
 
 func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
     _build_ui()
 
 func bind_aircraft(value: Node3D) -> void:
@@ -74,14 +75,17 @@ func _build_ui() -> void:
     var power_label := _label(root, "POWER", Vector2(-115, -295), 14)
     power_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
     _button(root, "DROP BOMB", Vector2(-250, -170), Vector2(125, 64), func(): bomb_requested.emit())
-    _button(root, "UP", Vector2(-125, -255), Vector2(82, 58), func(): vertical_value = 1.0)
-    _button(root, "DOWN", Vector2(-125, -188), Vector2(82, 58), func(): vertical_value = -1.0)
+    var up_button := _button(root, "UP", Vector2(-125, -255), Vector2(82, 58), func(): pass)
+    up_button.button_down.connect(func(): vertical_value = 1.0)
+    up_button.button_up.connect(func(): vertical_value = 0.0)
+    var down_button := _button(root, "DOWN", Vector2(-125, -188), Vector2(82, 58), func(): pass)
+    down_button.button_down.connect(func(): vertical_value = -1.0)
+    down_button.button_up.connect(func(): vertical_value = 0.0)
     _button(root, "HOVER", Vector2(-125, -120), Vector2(82, 58), func(): vertical_value = 0.0)
     _button(root, "ENGINE", Vector2(22, 205), Vector2(100, 52), func():
         aircraft.set("engine_on", not aircraft.get("engine_on"))
     )
     _button(root, "PAUSE", Vector2(-110, 18), Vector2(90, 52), func(): pause_requested.emit())
-    root.gui_input.connect(_on_root_input)
 
 func _label(parent: Control, value: String, pos: Vector2, size: int) -> Label:
     var label := Label.new()
@@ -107,7 +111,7 @@ func _button(parent: Control, value: String, pos: Vector2, button_size: Vector2,
     parent.add_child(button)
     return button
 
-func _on_root_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
         if event.pressed and event.position.x < get_viewport().get_visible_rect().size.x * 0.43:
             joystick_touch = event.index
