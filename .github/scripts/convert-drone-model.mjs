@@ -15,8 +15,18 @@ const io = new NodeIO()
 const document = await io.read(input);
 await document.transform(dequantize());
 
+// Godot 4.5 does not import Basis/KTX2 textures from this asset.
+// Keep the authentic mesh and material factors, but remove only its KTX2
+// texture payloads so the GLB is portable and importable on Android.
+for (const texture of document.getRoot().listTextures()) {
+  texture.dispose();
+}
+
 for (const extension of document.getRoot().listExtensionsUsed()) {
-  if (extension.extensionName === 'EXT_meshopt_compression') {
+  if (
+    extension.extensionName === 'EXT_meshopt_compression' ||
+    extension.extensionName === 'KHR_texture_basisu'
+  ) {
     extension.dispose();
   }
 }
