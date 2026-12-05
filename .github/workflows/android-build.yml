@@ -53,13 +53,13 @@ jobs:
 
       - name: Install matching .NET Android export templates
         run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.5.1.stable"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.5.1.stable.mono"
           curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_mono_export_templates.tpz" -o "$RUNNER_TEMP/godot-mono-templates.tpz"
           mkdir -p "$RUNNER_TEMP/godot-templates"
           unzip -q "$RUNNER_TEMP/godot-mono-templates.tpz" -d "$RUNNER_TEMP/godot-templates"
           TEMPLATE_DIR="$(find "$RUNNER_TEMP/godot-templates" -type d -name templates | head -n 1)"
           test -n "$TEMPLATE_DIR"
-          cp -a "$TEMPLATE_DIR/." "$HOME/.local/share/godot/export_templates/4.5.1.stable/"
+          cp -a "$TEMPLATE_DIR/." "$HOME/.local/share/godot/export_templates/4.5.1.stable.mono/"
 
       - name: Configure Android SDK paths
         run: |
