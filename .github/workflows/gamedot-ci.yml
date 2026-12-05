@@ -1,0 +1,27 @@
+name: gamedot C# validation
+
+on:
+  push:
+    paths:
+      - "gamedot/**"
+      - ".github/workflows/gamedot-ci.yml"
+  pull_request:
+    paths:
+      - "gamedot/**"
+      - ".github/workflows/gamedot-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+      - name: Restore
+        run: dotnet restore gamedot/gamedot.csproj
+      - name: Build C# project
+        run: dotnet build gamedot/gamedot.csproj --configuration Release --no-restore
