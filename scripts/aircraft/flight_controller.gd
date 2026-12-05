@@ -65,6 +65,15 @@ func _unhandled_input(event: InputEvent) -> void:
             KEY_A, KEY_D: roll_input = 0.0
             KEY_Q, KEY_E: yaw_input = 0.0
 
+func set_throttle(value: float) -> void:
+    throttle = clampf(value, 0.0, 1.0)
+
+func set_vertical_input(value: float) -> void:
+    pitch_input = clampf(-value, -1.0, 1.0)
+
+func cycle_camera_mode() -> void:
+    toggle_camera()
+
 func set_touch_inputs(pitch: float, roll: float, yaw: float) -> void:
     pitch_input = clampf(pitch, -1.0, 1.0)
     roll_input = clampf(roll, -1.0, 1.0)
@@ -240,69 +249,20 @@ func _crash() -> void:
     set_physics_process(false)
 
 func _build_aircraft_visual() -> void:
-    var body := MeshInstance3D.new()
-    var mesh := CapsuleMesh.new()
-    mesh.radius = 1.05
-    mesh.height = 10.0
-    body.mesh = mesh
-    body.rotation_degrees.x = 90
-    var body_mat := StandardMaterial3D.new()
-    body_mat.albedo_color = Color(0.28, 0.32, 0.36)
-    body.material_override = body_mat
-    add_child(body)
-
-    _add_wing(Vector3(0, 0, -0.2), Vector3(13.0, 0.24, 3.2))
-    _add_wing(Vector3(0, 0.1, 3.2), Vector3(5.0, 0.22, 2.0))
-    _add_wing(Vector3(0, 1.0, 3.6), Vector3(0.3, 2.0, 0.4))
-    for side in [-1.0, 1.0]:
-        var engine := MeshInstance3D.new()
-        var cylinder := CylinderMesh.new()
-        cylinder.top_radius = 0.48
-        cylinder.bottom_radius = 0.48
-        cylinder.height = 1.7
-        engine.mesh = cylinder
-        engine.position = Vector3(side * 0.58, -0.25, 4.7)
-        engine.rotation_degrees.x = 90
-        var em := StandardMaterial3D.new()
-        em.albedo_color = Color(0.08, 0.09, 0.1)
-        engine.material_override = em
-        add_child(engine)
+    var packed := load("res://assets/aircraft/modern-fighter-jet.glb") as PackedScene
+    if packed:
+        var model := packed.instantiate() as Node3D
+        model.name = "AuthenticModernFighterJet"
+        model.scale = Vector3.ONE * 9.0
+        add_child(model)
+    else:
+        push_error("Required CC0 modern fighter jet GLB is missing.")
 
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
-    shape.radius = 1.2
-    shape.height = 10.0
+    shape.radius = 2.2
+    shape.height = 18.0
     collision.shape = shape
     collision.rotation_degrees.x = 90
     add_child(collision)
 
-func _add_wing(pos: Vector3, size: Vector3) -> void:
-    var wing := MeshInstance3D.new()
-    var mesh := BoxMesh.new()
-    mesh.size = size
-    wing.mesh = mesh
-    wing.position = pos
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = Color(0.25, 0.29, 0.33)
-    wing.material_override = mat
-    add_child(wing)
-
-func _build_cameras() -> void:
-    camera_pivot = Node3D.new()
-    camera_pivot.position = Vector3(0, 4.0, 15.0)
-    add_child(camera_pivot)
-    chase_camera = Camera3D.new()
-    chase_camera.position = Vector3(0, 2.0, 18.0)
-    chase_camera.current = true
-    chase_camera.fov = 75
-    camera_pivot.add_child(chase_camera)
-    cockpit_camera = Camera3D.new()
-    cockpit_camera.position = Vector3(0, 0.85, -1.0)
-    cockpit_camera.rotation_degrees.y = 180
-    cockpit_camera.fov = 88
-    add_child(cockpit_camera)
-
-func _update_camera(delta: float) -> void:
-    if camera_pivot:
-        camera_pivot.global_position = camera_pivot.global_position.lerp(global_position + global_transform.basis * Vector3(0, 3.0, 14.0), delta * 4.0)
-        camera_pivot.global_basis = camera_pivot.global_basis.slerp(global_basis, delta * 3.0)
