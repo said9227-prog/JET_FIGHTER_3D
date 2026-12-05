@@ -10,6 +10,7 @@ on:
       - "assets/**"
       - "export_presets.cfg"
       - ".github/workflows/android-build.yml"
+      - ".github/scripts/**"
   workflow_dispatch:
 
 permissions:
@@ -82,15 +83,19 @@ jobs:
           node .github/scripts/convert-drone-model.mjs
           file assets/quad-rotor-recon-drone.glb | tee build-logs/model-converted.txt
 
-      - name: Configure Android SDK paths
+      - name: Configure Android SDK and debug signing
         run: |
-          mkdir -p "$HOME/.config/godot"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
           export/android/java_sdk_path = "$JAVA_HOME"
           export/android/android_sdk_path = "$ANDROID_HOME"
           EOF
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
 
       - name: Import and validate project
         run: |
@@ -110,8 +115,23 @@ jobs:
           test -s build/JetFighter3D.apk
           file build/JetFighter3D.apk
           ls -lh build/JetFighter3D.apk | tee build-logs/apk-size.txt
-          unzip -l build/JetFighter3D.apk | grep -E 'quad-rotor-recon-drone|assets/.godot' | head -n 30 | tee build-logs/apk-content-check.txt
-          unzip -l build/JetFighter3D.apk | grep -q 'quad-rotor-recon-drone'
+          PCK_ENTRY="$(unzip -Z1 build/JetFighter3D.apk | grep -E '\\.pck
+
+      - name: Upload APK and diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: DRONE-GAME-GDSCRIPT-APK
+          path: |
+            build/JetFighter3D.apk
+            build-logs/
+            assets/quad-rotor-recon-drone.glb
+          if-no-files-found: error
+          retention-days: 14
+ | head -n 1)"
+          test -n "$PCK_ENTRY"
+          unzip -p build/JetFighter3D.apk "$PCK_ENTRY" > build/project-payload.pck
+          strings build/project-payload.pck | grep -q 'quad-rotor-recon-drone'
+          echo "Verified embedded Godot PCK: $PCK_ENTRY" | tee build-logs/apk-content-check.txt
 
       - name: Upload APK and diagnostics
         uses: actions/upload-artifact@v4
