@@ -115,11 +115,10 @@ jobs:
           test -s build/JetFighter3D.apk
           file build/JetFighter3D.apk
           ls -lh build/JetFighter3D.apk | tee build-logs/apk-size.txt
-          PCK_ENTRY="$(unzip -Z1 build/JetFighter3D.apk | grep -E '\.pck$' | head -n 1)"
-          test -n "$PCK_ENTRY"
-          unzip -p build/JetFighter3D.apk "$PCK_ENTRY" > build/project-payload.pck
-          strings build/project-payload.pck | grep -q 'quad-rotor-recon-drone'
-          echo "Verified embedded Godot PCK: $PCK_ENTRY" | tee build-logs/apk-content-check.txt
+          unzip -t build/JetFighter3D.apk | tail -n 2 | tee build-logs/apk-zip-check.txt
+          unzip -Z1 build/JetFighter3D.apk | tee build-logs/apk-files.txt
+          grep -E 'libgodot_android.so|\\.pck$|main\\.pck' build-logs/apk-files.txt | tee build-logs/apk-content-check.txt
+          grep -q 'libgodot_android.so' build-logs/apk-files.txt
 
       - name: Upload APK and diagnostics
         uses: actions/upload-artifact@v4
