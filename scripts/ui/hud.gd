@@ -2,6 +2,7 @@ extends CanvasLayer
 
 signal bomb_requested
 signal pause_requested
+signal vehicle_switch_requested
 var aircraft: Node3D
 var speed_label: Label
 var altitude_label: Label
@@ -30,10 +31,15 @@ func _process(_delta: float) -> void:
     speed_label.text = "SPEED  %03d km/h" % int(aircraft.get("speed_kmh"))
     altitude_label.text = "ALT    %04d m" % int(aircraft.get("altitude"))
     throttle_label.text = "POWER  %02d%%" % int(aircraft.get("throttle") * 100.0)
-    ammo_label.text = "PAYLOAD  %d" % int(aircraft.get("bombs"))
-    aircraft.call("set_touch_inputs", -joystick_value.y, joystick_value.x, 0.0)
-    aircraft.call("set_vertical_input", vertical_value)
-    if throttle_slider:
+    var payload = aircraft.get("bombs")
+    if payload == null:
+        payload = aircraft.get("missiles")
+    ammo_label.text = "PAYLOAD  %d" % int(payload if payload != null else 0)
+    if aircraft.has_method("set_touch_inputs"):
+        aircraft.call("set_touch_inputs", -joystick_value.y, joystick_value.x, 0.0)
+    if aircraft.has_method("set_vertical_input"):
+        aircraft.call("set_vertical_input", vertical_value)
+    if throttle_slider and aircraft.has_method("set_throttle"):
         aircraft.call("set_throttle", throttle_slider.value)
 
 func show_message(value: String) -> void:
@@ -88,9 +94,13 @@ func _build_ui() -> void:
     var down_button := _button(root, "DOWN", Vector2(-125, -188), Vector2(82, 58), func(): pass)
     down_button.button_down.connect(func(): vertical_value = -1.0)
     down_button.button_up.connect(func(): vertical_value = 0.0)
+    _button(root, "SWITCH", Vector2(-250, -24), Vector2(105, 58), func(): vehicle_switch_requested.emit())
     _button(root, "CAMERA", Vector2(-250, -92), Vector2(105, 58), func():
         if is_instance_valid(aircraft):
+            if aircraft.has_method("cycle_camera_mode"):
             aircraft.call("cycle_camera_mode")
+        elif aircraft.has_method("toggle_camera"):
+            aircraft.call("toggle_camera")
     )
     camera_label = _label(root, "CAM FOLLOW", Vector2(-250, -122), 14)
     camera_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
