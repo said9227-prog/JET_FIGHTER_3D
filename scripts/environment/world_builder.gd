@@ -11,7 +11,6 @@ func _ready() -> void:
     _build_terrain()
     _place_asset("tower", Vector3(-105, 0, -125), 24.0, Vector3.ZERO)
     _place_asset("terminal", Vector3(105, 0, -145), 34.0, Vector3(0, 0, 0))
-    _place_asset("fighter", Vector3(35, 2, -20), 9.0, Vector3(0, PI, 0))
     _build_runway()
     _build_distant_ridges()
 
@@ -59,7 +58,7 @@ func _build_terrain() -> void:
             var pz := (float(z) / CELLS - 0.5) * EXTENT
             var hills := sin(px * 0.009) * 10.0 + cos(pz * 0.012) * 8.0
             var ridges := sin((px + pz) * 0.004) * 15.0
-            var flat_zone := smoothstep(95.0, 175.0, absf(px)) * smoothstep(80.0, 150.0, absf(pz + 55.0))
+            var flat_zone := _smoothstep01(95.0, 175.0, absf(px)) * _smoothstep01(80.0, 150.0, absf(pz + 55.0))
             var py := (hills + ridges) * flat_zone
             vertices.append(Vector3(px, py - 2.0, pz))
             normals.append(Vector3.UP)
@@ -153,3 +152,7 @@ func _place_asset(key: String, location: Vector3, scale_factor: float, rot: Vect
     instance.scale = Vector3.ONE * scale_factor
     instance.rotation = rot
     add_child(instance)
+
+func _smoothstep01(edge0: float, edge1: float, value: float) -> float:
+    var t := clampf((value - edge0) / maxf(edge1 - edge0, 0.001), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
