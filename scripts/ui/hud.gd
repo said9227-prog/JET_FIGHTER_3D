@@ -13,6 +13,7 @@ var joystick_touch := -1
 var joystick_value := Vector2.ZERO
 var throttle_slider: VSlider
 var vertical_value := 0.0
+var camera_label: Label
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -20,6 +21,8 @@ func _ready() -> void:
 
 func bind_aircraft(value: Node3D) -> void:
     aircraft = value
+    if aircraft.has_signal("camera_mode_changed"):
+        aircraft.camera_mode_changed.connect(_on_camera_mode_changed)
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(aircraft):
@@ -27,7 +30,7 @@ func _process(_delta: float) -> void:
     speed_label.text = "SPEED  %03d km/h" % int(aircraft.get("speed_kmh"))
     altitude_label.text = "ALT    %04d m" % int(aircraft.get("altitude"))
     throttle_label.text = "POWER  %02d%%" % int(aircraft.get("throttle") * 100.0)
-    ammo_label.text = "BOMBS  %d" % int(aircraft.get("bombs"))
+    ammo_label.text = "PAYLOAD  %d" % int(aircraft.get("bombs"))
     aircraft.call("set_touch_inputs", -joystick_value.y, joystick_value.x, 0.0)
     aircraft.call("set_vertical_input", vertical_value)
     if throttle_slider:
@@ -40,6 +43,10 @@ func show_message(value: String) -> void:
 func set_pause_state(paused: bool) -> void:
     show_message("PAUSED" if paused else "RESUMED")
 
+func _on_camera_mode_changed(mode_name: String) -> void:
+    if is_instance_valid(camera_label):
+        camera_label.text = "CAM " + mode_name
+
 func _build_ui() -> void:
     var root := Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -47,7 +54,7 @@ func _build_ui() -> void:
     speed_label = _label(root, "SPEED 000 km/h", Vector2(22, 18), 22)
     altitude_label = _label(root, "ALT 0000 m", Vector2(22, 50), 22)
     throttle_label = _label(root, "POWER 55%", Vector2(22, 82), 20)
-    ammo_label = _label(root, "BOMBS 8", Vector2(22, 114), 20)
+    ammo_label = _label(root, "PAYLOAD 8", Vector2(22, 114), 20)
     message_label = _label(root, "", Vector2.ZERO, 24)
     message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
     message_label.visible = false
@@ -74,14 +81,19 @@ func _build_ui() -> void:
     root.add_child(throttle_slider)
     var power_label := _label(root, "POWER", Vector2(-115, -295), 14)
     power_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-    _button(root, "DROP BOMB", Vector2(-250, -170), Vector2(125, 64), func(): bomb_requested.emit())
+    _button(root, "DROP", Vector2(-250, -170), Vector2(105, 64), func(): bomb_requested.emit())
     var up_button := _button(root, "UP", Vector2(-125, -255), Vector2(82, 58), func(): pass)
     up_button.button_down.connect(func(): vertical_value = 1.0)
     up_button.button_up.connect(func(): vertical_value = 0.0)
     var down_button := _button(root, "DOWN", Vector2(-125, -188), Vector2(82, 58), func(): pass)
     down_button.button_down.connect(func(): vertical_value = -1.0)
     down_button.button_up.connect(func(): vertical_value = 0.0)
-    _button(root, "HOVER", Vector2(-125, -120), Vector2(82, 58), func(): vertical_value = 0.0)
+    _button(root, "CAMERA", Vector2(-250, -92), Vector2(105, 58), func():
+        if is_instance_valid(aircraft):
+            aircraft.call("cycle_camera_mode")
+    )
+    camera_label = _label(root, "CAM FOLLOW", Vector2(-250, -122), 14)
+    camera_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
     _button(root, "ENGINE", Vector2(22, 205), Vector2(100, 52), func():
         aircraft.set("engine_on", not aircraft.get("engine_on"))
     )
