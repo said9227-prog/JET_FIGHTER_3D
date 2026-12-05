@@ -29,10 +29,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Node.js for GLB conversion
-        uses: actions/setup-node@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          node-version: "22"
+          python-version: "3.12"
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
@@ -68,20 +68,9 @@ jobs:
           install -m 0644 "$RELEASE_TEMPLATE" "$TEMPLATE_DIR/android_release.apk"
           test -s "$TEMPLATE_DIR/android_debug.apk"
           test -s "$TEMPLATE_DIR/android_release.apk"
-          ls -lh "$TEMPLATE_DIR"/android_*.apk
 
-      - name: Download authentic CC0 drone GLB
-        run: |
-          mkdir -p assets build-logs
-          curl -fL --retry 4 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o "$RUNNER_TEMP/quad-rotor-recon-drone-source.glb"
-          test "$(stat -c%s "$RUNNER_TEMP/quad-rotor-recon-drone-source.glb")" -gt 100000
-          file "$RUNNER_TEMP/quad-rotor-recon-drone-source.glb" | tee build-logs/model-source.txt
-
-      - name: Decode unsupported GLB extensions for Godot
-        run: |
-          npm install --no-save @gltf-transform/core@4.2.1 @gltf-transform/extensions@4.2.1 @gltf-transform/functions@4.2.1 meshoptimizer@0.22.0
-          node .github/scripts/convert-drone-model.mjs
-          file assets/quad-rotor-recon-drone.glb | tee build-logs/model-converted.txt
+      - name: Download and verify CC0 game assets
+        run: bash .github/scripts/download-game-assets.sh
 
       - name: Configure Android SDK and debug signing
         run: |
@@ -106,12 +95,15 @@ jobs:
             echo "Godot import reported a fatal project or model error."
             exit 1
           fi
-          find .godot/imported -type f | grep -q 'quad-rotor-recon-drone'
+          for model in military-surveillance-drone modern-fighter-jet airport-control-tower airport-terminal; do
+            test -s "assets/aircraft/$model.glb" 2>/dev/null || test -s "assets/environment/$model.glb"
+          done
+          test -s assets/sky/clear_sky_2k.hdr
 
       - name: Headless gameplay smoke test
         run: |
           set -o pipefail
-          "$GODOT_BIN" --headless --path . --quit-after 5 2>&1 | tee build-logs/runtime.log
+          "$GODOT_BIN" --headless --path . --quit-after 8 2>&1 | tee build-logs/runtime.log
           if grep -E 'SCRIPT ERROR:|ERROR:' build-logs/runtime.log; then
             echo "Runtime smoke test reported a game error."
             exit 1
@@ -126,16 +118,15 @@ jobs:
           ls -lh build/JetFighter3D.apk | tee build-logs/apk-size.txt
           unzip -t build/JetFighter3D.apk | tail -n 2 | tee build-logs/apk-zip-check.txt
           unzip -Z1 build/JetFighter3D.apk | tee build-logs/apk-files.txt
-          grep -E 'libgodot_android.so|\\.pck$|main\\.pck' build-logs/apk-files.txt | tee build-logs/apk-content-check.txt
           grep -q 'libgodot_android.so' build-logs/apk-files.txt
 
       - name: Upload APK and diagnostics
         uses: actions/upload-artifact@v4
         with:
-          name: DRONE-GAME-GDSCRIPT-APK
+          name: JET-FIGHTER-REAL-ASSETS-APK
           path: |
             build/JetFighter3D.apk
             build-logs/
-            assets/quad-rotor-recon-drone.glb
+            assets/
           if-no-files-found: error
           retention-days: 14
