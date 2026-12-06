@@ -25,11 +25,22 @@ download "https://cdn.mint.gg/owned-artifacts/de467885e3fe0aa6d8104ffaf3320e2b98
 download "https://cdn.mint.gg/owned-artifacts/c9c9b1b9a43743bdd6a8a2b709f1251912cc5521fe824a6c489f9c107366b5d4" "assets/environment/airport-control-tower.glb" 500000
 download "https://cdn.mint.gg/owned-artifacts/3ff748b22f7e8c63afecdd97421bcf81c8d9490cd3100fcbd8b06037a730db85" "assets/environment/airport-terminal.glb" 500000
 
-# Tevy CC0 LOD2 models: low triangle counts for mobile GPUs.
-download "https://tevy.dev/models/norway-spruce/v1/lod2.glb" "assets/environment/norway-spruce-lod2.glb" 100000
-download "https://tevy.dev/models/mountain-ridge/v1/lod2.glb" "assets/environment/mountain-ridge-lod2.glb" 20000
-download "https://tevy.dev/models/mossy-rocks/v1/lod2.glb" "assets/environment/mossy-rocks-lod2.glb" 10000
-download "https://tevy.dev/models/meadow-grass-patch/v1/lod2.glb" "assets/environment/meadow-grass-lod2.glb" 10000
+# Tevy CC0 LOD2 models. Tevy uses meshopt + KHR quantization, so decode them
+# to standard glTF buffers for Godot 4.5 compatibility before importing.
+download "https://tevy.dev/models/norway-spruce/v1/lod2.glb" "/tmp/norway-spruce-compressed.glb" 100000
+node .github/scripts/convert-tevy-glb.mjs /tmp/norway-spruce-compressed.glb assets/environment/norway-spruce-lod2.glb
+download "https://tevy.dev/models/mountain-ridge/v1/lod2.glb" "/tmp/mountain-ridge-compressed.glb" 20000
+node .github/scripts/convert-tevy-glb.mjs /tmp/mountain-ridge-compressed.glb assets/environment/mountain-ridge-lod2.glb
+download "https://tevy.dev/models/mossy-rocks/v1/lod2.glb" "/tmp/mossy-rocks-compressed.glb" 10000
+node .github/scripts/convert-tevy-glb.mjs /tmp/mossy-rocks-compressed.glb assets/environment/mossy-rocks-lod2.glb
+download "https://tevy.dev/models/meadow-grass-patch/v1/lod2.glb" "/tmp/meadow-grass-compressed.glb" 10000
+node .github/scripts/convert-tevy-glb.mjs /tmp/meadow-grass-compressed.glb assets/environment/meadow-grass-lod2.glb
+
+for model in assets/environment/*-lod2.glb; do
+  test -s "$model"
+  test "$(head -c 4 "$model")" = "glTF"
+  echo "Godot-compatible GLB: $model $(stat -c%s "$model") bytes" | tee -a build-logs/assets-verified.txt
+done
 
 # Poly Haven CC0 2K sky HDRI.
 python3 - <<'PY'

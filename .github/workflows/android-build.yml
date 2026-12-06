@@ -34,6 +34,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Setup Node.js for GLB compatibility conversion
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install glTF conversion tools
+        run: npm install --no-save --no-package-lock @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
