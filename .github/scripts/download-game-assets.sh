@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p assets/aircraft assets/environment assets/sky build-logs
+
 download() {
   local url="$1" out="$2" min_bytes="$3"
   curl --fail --location --retry 4 --retry-delay 2 --connect-timeout 20 "$url" -o "$out"
@@ -17,11 +18,20 @@ download() {
   fi
   echo "$out $bytes bytes" | tee -a build-logs/assets-verified.txt
 }
+
+# Existing aircraft and airfield models.
 download "https://cdn.mint.gg/owned-artifacts/b1118d7598fa1ae9e0efc1c536c7e445b45b3a75d99dc096c9ba54124fae0941" "assets/aircraft/military-surveillance-drone.glb" 500000
 download "https://cdn.mint.gg/owned-artifacts/de467885e3fe0aa6d8104ffaf3320e2b98f4e52384bda0920c424300a565399c" "assets/aircraft/modern-fighter-jet.glb" 500000
-download "https://cdn.mint.gg/owned-artifacts/c9c9b1b9a43743bdd6a8a2b709f1251912cc5521fe824a6c489f9c107366b5d4" "assets/environment/airport-control-tower.glb"  "500000"
+download "https://cdn.mint.gg/owned-artifacts/c9c9b1b9a43743bdd6a8a2b709f1251912cc5521fe824a6c489f9c107366b5d4" "assets/environment/airport-control-tower.glb" 500000
 download "https://cdn.mint.gg/owned-artifacts/3ff748b22f7e8c63afecdd97421bcf81c8d9490cd3100fcbd8b06037a730db85" "assets/environment/airport-terminal.glb" 500000
 
+# Tevy CC0 LOD2 models: low triangle counts for mobile GPUs.
+download "https://tevy.dev/models/norway-spruce/v1/lod2.glb" "assets/environment/norway-spruce-lod2.glb" 100000
+download "https://tevy.dev/models/mountain-ridge/v1/lod2.glb" "assets/environment/mountain-ridge-lod2.glb" 20000
+download "https://tevy.dev/models/mossy-rocks/v1/lod2.glb" "assets/environment/mossy-rocks-lod2.glb" 10000
+download "https://tevy.dev/models/meadow-grass-patch/v1/lod2.glb" "assets/environment/meadow-grass-lod2.glb" 10000
+
+# Poly Haven CC0 2K sky HDRI.
 python3 - <<'PY'
 import json, urllib.request
 api = "https://api.polyhaven.com/files/kloppenheim_06_puresky"

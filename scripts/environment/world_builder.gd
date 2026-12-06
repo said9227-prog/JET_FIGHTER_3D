@@ -1,18 +1,23 @@
 extends Node3D
-## Mobile world assembled from downloaded CC0 GLB environment assets.
+## Lightweight asset-backed landscape. All Tevy models are CC0 and use mobile LOD2.
 const ASSETS := {
     "tower": "res://assets/environment/airport-control-tower.glb",
     "terminal": "res://assets/environment/airport-terminal.glb",
-    "fighter": "res://assets/aircraft/modern-fighter-jet.glb"
+    "fighter": "res://assets/aircraft/modern-fighter-jet.glb",
+    "tree": "res://assets/environment/norway-spruce-lod2.glb",
+    "ridge": "res://assets/environment/mountain-ridge-lod2.glb",
+    "rocks": "res://assets/environment/mossy-rocks-lod2.glb",
+    "grass": "res://assets/environment/meadow-grass-lod2.glb"
 }
 
 func _ready() -> void:
     _build_sky()
     _build_terrain()
     _place_asset("tower", Vector3(-105, 0, -125), 24.0, Vector3.ZERO)
-    _place_asset("terminal", Vector3(105, 0, -145), 34.0, Vector3(0, 0, 0))
+    _place_asset("terminal", Vector3(105, 0, -145), 34.0, Vector3.ZERO)
     _build_runway()
     _build_distant_ridges()
+    _scatter_forest_and_ground_cover()
 
 func _build_sky() -> void:
     var world := WorldEnvironment.new()
@@ -22,9 +27,6 @@ func _build_sky() -> void:
     var hdri := load("res://assets/sky/clear_sky_2k.hdr") as Texture2D
     if hdri:
         sky_material.panorama = hdri
-    else:
-        sky_material = PanoramaSkyMaterial.new()
-        sky_material.panorama = null
     sky.sky_material = sky_material
     env.background_mode = Environment.BG_SKY
     env.sky = sky
@@ -37,15 +39,15 @@ func _build_sky() -> void:
     env.fog_density = 0.0012
     world.environment = env
     add_child(world)
+
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48, -25, 0)
-    sun.light_energy = 1.15
+    sun.light_energy = 1.05
     sun.shadow_enabled = true
-    sun.directional_shadow_max_distance = 180.0
+    sun.directional_shadow_max_distance = 150.0
     add_child(sun)
 
 func _build_terrain() -> void:
-    # A single indexed heightfield mesh avoids hundreds of primitive terrain pieces.
     var vertices := PackedVector3Array()
     var indices := PackedInt32Array()
     var normals := PackedVector3Array()
@@ -78,15 +80,17 @@ func _build_terrain() -> void:
     arrays[Mesh.ARRAY_TEX_UV] = uvs
     var mesh := ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+
     var ground := MeshInstance3D.new()
     ground.name = "TerrainHeightfield"
     ground.mesh = mesh
     var mat := StandardMaterial3D.new()
-    mat.albedo_color = Color(0.24, 0.32, 0.20)
+    mat.albedo_color = Color(0.20, 0.34, 0.17)
     mat.roughness = 1.0
     mat.uv1_scale = Vector3(5, 5, 5)
     ground.material_override = mat
     add_child(ground)
+
     var body := StaticBody3D.new()
     body.name = "TerrainCollision"
     var collision := CollisionShape3D.new()
@@ -108,35 +112,44 @@ func _build_runway() -> void:
     material.roughness = 0.92
     runway.material_override = material
     add_child(runway)
-    for side in [-1.0, 1.0]:
-        for i in range(24):
-            var stripe := MeshInstance3D.new()
-            var stripe_mesh := BoxMesh.new()
-            stripe_mesh.size = Vector3(0.65, 0.04, 6.0)
-            stripe.mesh = stripe_mesh
-            stripe.position = Vector3(side * 0.0, 0.12, -245 + i * 15.0)
-            var stripe_mat := StandardMaterial3D.new()
-            stripe_mat.albedo_color = Color(0.88, 0.88, 0.82)
-            stripe.material_override = stripe_mat
-            add_child(stripe)
+    for i in range(24):
+        var stripe := MeshInstance3D.new()
+        var stripe_mesh := BoxMesh.new()
+        stripe_mesh.size = Vector3(0.65, 0.04, 6.0)
+        stripe.mesh = stripe_mesh
+        stripe.position = Vector3(0, 0.12, -245 + i * 15.0)
+        var stripe_mat := StandardMaterial3D.new()
+        stripe_mat.albedo_color = Color(0.88, 0.88, 0.82)
+        stripe.material_override = stripe_mat
+        add_child(stripe)
 
 func _build_distant_ridges() -> void:
-    # Distant terrain silhouette is a low-cost mesh, not a placeholder aircraft/building.
-    for i in range(9):
-        var ridge := MeshInstance3D.new()
-        var sphere := SphereMesh.new()
-        sphere.radius = 1.0
-        sphere.height = 2.0
-        sphere.radial_segments = 12
-        sphere.rings = 6
-        ridge.mesh = sphere
-        ridge.scale = Vector3(85 + (i % 3) * 20, 24 + (i % 4) * 9, 42)
-        ridge.position = Vector3(-420 + i * 105, 18, -380 - (i % 2) * 35)
-        var material := StandardMaterial3D.new()
-        material.albedo_color = Color(0.30, 0.36, 0.35)
-        material.roughness = 1.0
-        ridge.material_override = material
-        add_child(ridge)
+    _place_asset("ridge", Vector3(0, -24, -560), 0.15, Vector3.ZERO)
+    _place_asset("ridge", Vector3(-520, -28, -360), 0.12, Vector3(0, 0.7, 0))
+    _place_asset("ridge", Vector3(520, -28, -380), 0.12, Vector3(0, -0.7, 0))
+
+func _scatter_forest_and_ground_cover() -> void:
+    # Keep vegetation away from the runway and central taxi area.
+    for i in range(26):
+        var angle := float(i) * 2.399963
+        var radius := 245.0 + float((i * 37) % 115)
+        var p := Vector3(cos(angle) * radius, -1.5, sin(angle) * radius)
+        if absf(p.x) < 70.0 and p.z > -250.0 and p.z < 140.0:
+            continue
+        _place_asset("tree", p, 0.82 + float(i % 4) * 0.06, Vector3(0, angle, 0))
+
+    for i in range(16):
+        var angle := float(i) * 2.17
+        var radius := 130.0 + float((i * 29) % 120)
+        var p := Vector3(cos(angle) * radius, -1.4, sin(angle) * radius)
+        _place_asset("rocks", p, 1.0 + float(i % 3) * 0.3, Vector3(0, angle, 0))
+
+    for i in range(22):
+        var x := -360.0 + float((i * 67) % 720)
+        var z := -330.0 + float((i * 43) % 660)
+        if absf(x) < 65.0 and z > -260.0 and z < 150.0:
+            continue
+        _place_asset("grass", Vector3(x, -1.7, z), 0.9, Vector3(0, float(i) * 0.71, 0))
 
 func _place_asset(key: String, location: Vector3, scale_factor: float, rot: Vector3) -> void:
     var path: String = ASSETS.get(key, "")
