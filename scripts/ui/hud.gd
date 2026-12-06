@@ -45,7 +45,8 @@ func _process(_delta: float) -> void:
     ammo_label.text = "PAYLOAD  %d" % int(payload if payload != null else 0)
     if aircraft.has_method("set_touch_inputs"):
         # Right stick movement banks right; upward movement pitches the nose up.
-        aircraft.call("set_touch_inputs", -joystick_value.y, -joystick_value.x, 0.0)
+        var roll_axis := joystick_value.x if aircraft.has_method("drop_bomb") else -joystick_value.x
+        aircraft.call("set_touch_inputs", -joystick_value.y, roll_axis, 0.0)
     if absf(joystick_value.y) < 0.001 and aircraft.has_method("set_vertical_input"):
         pass
     if throttle_slider and aircraft.has_method("set_throttle"):
